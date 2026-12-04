@@ -34,12 +34,12 @@ def property_rows(report: dict[str, object]) -> list[str]:
     return [
         "| Property | Value |",
         "| -------- | ----- |",
-        f"| Build image | `{text_of(report, 'build_os', 'not declared')}` |",
-        f"| ReadTheDocs Python | `{text_of(report, 'rtd_python', 'not declared')}` |",
-        f"| tox Python | `{text_of(report, 'tox_python', 'not pinned')}` |",
-        f"| Resolved docs Python | `{text_of(report, 'docs_python', 'unknown')}` |",
-        f"| Errors | {text_of(report, 'errors', '0')} |",
-        f"| Warnings | {text_of(report, 'warnings', '0')} |",
+        f"| Build image | `{inline(text_of(report, 'build_os', 'not declared'))}` |",
+        f"| ReadTheDocs Python | `{inline(text_of(report, 'rtd_python', 'not declared'))}` |",
+        f"| tox Python | `{inline(text_of(report, 'tox_python', 'not pinned'))}` |",
+        f"| Resolved docs Python | `{inline(text_of(report, 'docs_python', 'unknown'))}` |",
+        f"| Errors | {inline(text_of(report, 'errors', '0'))} |",
+        f"| Warnings | {inline(text_of(report, 'warnings', '0'))} |",
         "",
     ]
 
@@ -89,6 +89,15 @@ def flatten(text: str) -> str:
     return " ".join(text.split())
 
 
+def inline(text: str) -> str:
+    """Keep text inside one table cell.
+
+    Text from the configuration can hold a line break, which would end
+    the table, or a pipe, which would end the cell.
+    """
+    return flatten(text).replace("|", "\\|")
+
+
 def finding_rows(report: dict[str, object]) -> list[str]:
     """Build the findings table for a report."""
     raw = report.get("findings")
@@ -101,7 +110,7 @@ def finding_rows(report: dict[str, object]) -> list[str]:
             continue
         entry = cast("dict[str, object]", item)
         icon = SEVERITY_ICON.get(str(entry.get("severity", "")), "")
-        message = flatten(str(entry.get("message", ""))).replace("|", "\\|")
+        message = inline(str(entry.get("message", "")))
         rows.append(f"| {icon} | {message} |")
     rows.append("")
     return rows
@@ -116,7 +125,7 @@ def render(report: dict[str, object]) -> str:
     lines = [
         HEADING,
         "",
-        f"Audit {outcome} for `{text_of(report, 'config_path')}`.",
+        f"Audit {outcome} for `{flatten(text_of(report, 'config_path'))}`.",
         "",
     ]
     lines += property_rows(report)
