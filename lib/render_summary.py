@@ -7,6 +7,7 @@ Reads the JSON report on stdin and writes Markdown on stdout.
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 from typing import cast
@@ -126,6 +127,10 @@ def render(report: dict[str, object]) -> str:
 
 def main() -> int:
     """Read a report from stdin and print its summary."""
+    # A "\ud800" escape in the YAML reaches the report as a lone
+    # surrogate, which UTF-8 cannot encode; print it as an escape.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         loaded = cast("object", json.load(sys.stdin))
     except json.JSONDecodeError:

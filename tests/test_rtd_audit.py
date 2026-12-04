@@ -482,6 +482,31 @@ class Rendering(unittest.TestCase):
 
         self.assertEqual(escape_data("one\ntwo"), "one%0Atwo")
 
+    def test_renderers_escape_a_lone_surrogate(self) -> None:
+        """A YAML "\\ud800" escape survives into the report as a surrogate."""
+        report = {
+            "config_found": True,
+            "build_os": "ubuntu-\ud800",
+            "findings": [
+                {"severity": "warning", "code": "c", "message": "echo \ud800"}
+            ],
+        }
+        for module in ("lib.render_annotations", "lib.render_summary"):
+            with self.subTest(module=module):
+                completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+                    [
+                        sys.executable,
+                        "-I",
+                        str(REPO_ROOT / "lib" / "launch.py"),
+                        module,
+                    ],
+                    input=json.dumps(report).encode(),
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertIn(b"echo \\ud800", completed.stdout)
+
 
 if __name__ == "__main__":
     _ = unittest.main(verbosity=2)
