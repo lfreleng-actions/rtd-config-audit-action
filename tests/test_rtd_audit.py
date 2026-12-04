@@ -429,6 +429,23 @@ class PathOverrides(unittest.TestCase):
         self.assertIn("nope.yaml", str(messages[0]))
 
 
+class VersionTokens(unittest.TestCase):
+    """Version tokens reduce to ASCII ``X.Y`` or nothing."""
+
+    def test_non_ascii_digits_pin_nothing(self) -> None:
+        sys.path.insert(0, str(REPO_ROOT))
+        from lib.rtd_model import normalise_python  # noqa: PLC0415
+
+        for token in (
+            "\u0663.\u0661\u0663",
+            "py\u0663\u0661\u0663",
+            "\uff13.\uff11\uff13",
+        ):
+            with self.subTest(token=token):
+                self.assertEqual(normalise_python(token), "")
+        self.assertEqual(normalise_python("py313"), "3.13")
+
+
 class Rendering(unittest.TestCase):
     """The renderers survive awkward finding text."""
 
