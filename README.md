@@ -266,4 +266,34 @@ step runs that interpreter with `-I` and never a `python3` from `PATH`,
 and runs the install step against a fresh virtual environment to show
 that `PIP_USER` or a `PIP_CONFIG_FILE` cannot move PyYAML out of reach.
 
+### Fuzzing
+
+Three [Atheris](https://github.com/google/atheris) harnesses under
+`fuzz/` feed generated input to the code that reads text from the
+repository under audit:
+
+- `fuzz/fuzz_parity.py`: the runner parity checks, including which
+  `build.apt_packages` names may reach `apt-get` and a `build.jobs`
+  mapping that refers to itself.
+- `fuzz/fuzz_versions.py`: Python version tokens and comma or newline
+  separated lists.
+- `fuzz/fuzz_reports.py`: the workflow annotations and the Markdown
+  step summary written from a report.
+
+An organisation job runs them daily, so this repository carries no
+fuzz workflow and does not depend on Atheris. To run one by hand from
+the repository root, in the virtual environment above:
+
+```bash
+.venv/bin/python -m pip install atheris
+.venv/bin/python fuzz/fuzz_parity.py -max_total_time=60
+.venv/bin/python fuzz/fuzz_parity.py -runs=0
+```
+
+With no input file named, a harness fuzzes from its own seeds; the
+last command loads them and stops. Naming a file, such as a `crash-*`
+input libFuzzer saved, runs that one input and exits.
+`tests/test_fuzz.py` replays every seed without Atheris and checks
+that each oracle rejects a wrong result.
+
 [py-versions]: https://github.com/lfreleng-actions/supported-versions-action

@@ -383,6 +383,14 @@ class SummaryParity(unittest.TestCase):
         )
         self.assertIn("| Build jobs | `pre_build` | not run by tox | ⚠️ |", text)
 
+    def test_declared_values_stay_inside_their_cells(self) -> None:
+        """``build.os`` is whatever the file declares, pipes and newlines too."""
+        text = summary_of(
+            parity_report(build_os="a|b\nc", config_path="docs/\n.readthedocs.yaml")
+        )
+        self.assertIn("\n| Build image | `a\\|b c` |\n", text)
+        self.assertIn("\nAudit passed ✅ for `docs/ .readthedocs.yaml`.\n", text)
+
     def test_absent_without_a_configuration(self) -> None:
         text = summary_of({"config_found": False})
         self.assertNotIn("Runner parity", text)

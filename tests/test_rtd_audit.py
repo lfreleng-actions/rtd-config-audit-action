@@ -429,6 +429,23 @@ class PathOverrides(unittest.TestCase):
         self.assertIn("nope.yaml", str(messages[0]))
 
 
+class VersionTokens(unittest.TestCase):
+    """Version tokens reduce to ASCII ``X.Y`` or nothing."""
+
+    def test_non_ascii_digits_pin_nothing(self) -> None:
+        sys.path.insert(0, str(REPO_ROOT))
+        from lib.rtd_model import normalise_python  # noqa: PLC0415
+
+        for token in (
+            "\u0663.\u0661\u0663",
+            "py\u0663\u0661\u0663",
+            "\uff13.\uff11\uff13",
+        ):
+            with self.subTest(token=token):
+                self.assertEqual(normalise_python(token), "")
+        self.assertEqual(normalise_python("py313"), "3.13")
+
+
 class Rendering(unittest.TestCase):
     """The renderers survive awkward finding text."""
 
@@ -464,6 +481,31 @@ class Rendering(unittest.TestCase):
         from lib.render_annotations import escape_data  # noqa: PLC0415
 
         self.assertEqual(escape_data("one\ntwo"), "one%0Atwo")
+
+    def test_renderers_escape_a_lone_surrogate(self) -> None:
+        """A YAML "\\ud800" escape survives into the report as a surrogate."""
+        report = {
+            "config_found": True,
+            "build_os": "ubuntu-\ud800",
+            "findings": [
+                {"severity": "warning", "code": "c", "message": "echo \ud800"}
+            ],
+        }
+        for module in ("lib.render_annotations", "lib.render_summary"):
+            with self.subTest(module=module):
+                completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+                    [
+                        sys.executable,
+                        "-I",
+                        str(REPO_ROOT / "lib" / "launch.py"),
+                        module,
+                    ],
+                    input=json.dumps(report).encode(),
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertIn(b"echo \\ud800", completed.stdout)
 
 
 if __name__ == "__main__":

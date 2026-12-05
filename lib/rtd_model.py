@@ -92,13 +92,14 @@ def normalise_python(value: object) -> str:
 
     Accepts the forms tox and Read the Docs use: ``3.13``, ``python3.13``,
     ``py313`` and ``py3.13``. Returns an empty string for a generic
-    interpreter such as ``py3`` or ``python3``, which pins nothing.
+    interpreter such as ``py3`` or ``python3``, which pins nothing. The
+    digits must be ASCII: ``٣.١٣`` names no CPython release.
     """
     text = str(value).strip().strip("\"'").lower()
     text = text.removeprefix("python").removeprefix("py")
-    if re.fullmatch(r"\d+\.\d+", text):
+    if re.fullmatch(r"\d+\.\d+", text, re.ASCII):
         return text
-    if re.fullmatch(r"\d{2,3}", text):
+    if re.fullmatch(r"\d{2,3}", text, re.ASCII):
         return f"{text[0]}.{text[1:]}"
     return ""
 
